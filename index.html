@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<!-- FIX: Removed password from <title>; was leaking admin creds to browser history -->
+<title>CloudNote — Professional Cloud Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Space+Grotesk:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Spline 3D viewer — official CDN (most reliable for Netlify) -->
+<script type="module" src="https://unpkg.com/@splinetool/viewer@1.10.57/build/spline-viewer.js" onerror="this.remove()"></script>
+<style>
+/* ======================================================
+   CLOUDNOTE v4 — FINAL EDITION
+   Security hardened + Bug fixed + UX improved
+   Font: Syne (headings) + DM Sans (body)
+   ====================================================== */
+:root{
+  --bg:#f0f2f8;
+  --surface:#ffffff;
+  --surface2:#f7f8fc;
+  --text:#0d1117;
+  --text2:#4a5568;
+  --muted:#8a96a8;
+  --line:#e2e8f0;
+  --navy:#0f1b2d;
+  --navy2:#1a2d45;
+  --blue:#1d6ef5;
+  --blue-light:#e8f0fe;
+  --green:#059669;
+  --green-light:#d1fae5;
+  --red:#dc2626;
+  --red-light:#fee2e2;
+  --amber:#d97706;
+  --purple:#7c3aed;
+  --shadow-sm:0 1px 4px rgba(15,27,45,.07);
+  --shadow:0 4px 20px rgba(15,27,45,.09);
+  --shadow-lg:0 12px 45px rgba(15,27,45,.13);
+  --shadow-xl:0 24px 80px rgba(15,27,45,.18);
+  --r:14px;
+  --r-lg:22px;
+  --r-xl:32px;
+  --sidebar:272px;
+  --topbar:64px;
+  --font-head:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-alt1:'Space Grotesk',sans-serif;
+  --font-alt2:'Outfit',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;border:0;outline:none}
+a{text-decoration:none;color:inherit}
+.hidden{display:none!important}
+
+/* ========= TOAST SYSTEM ========= */
+#toastContainer{
+  position:fixed;bottom:24px;right:24px;z-index:9999;
+  display:flex;flex-direction:column;gap:10px;
+  pointer-events:none;
+}
+.toast{
+  display:flex;align-items:center;gap:10px;
+  padding:13px 18px;border-radius:var(--r);
+  background:var(--navy);color:#fff;
+  font-family:var(--font-body);font-size:.875rem;font-weight:500;
+  box-shadow:var(--shadow-xl);
+  pointer-events:all;min-width:220px;max-width:340px;
+  animation:toastIn .28s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+.toast.out{animation:toastOut .22s ease forwards}
+.toast.success{background:#065f46}
+.toast.error{background:#991b1b}
+.toast.info{background:var(--navy2)}
+@keyframes toastIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(10px) scale(.95)}}
+
+/* ========= LOGIN PAGE ========= */
+#loginPage{
+  min-height:100vh;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#b8bcc8 0%,#9ea4b4 30%,#c2c5ce 60%,#aab0bf 100%);
+  background-size:400% 400%;
+  animation:bgShift 8s ease infinite;
+}
+@keyframes bgShift{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+.spline-bg{
+  position:absolute;inset:0;z-index:1;
+  opacity:.95;display:block;
+}
+.spline-bg spline-viewer{width:100%;height:100vh;display:block}
+.login-overlay{
+  position:absolute;inset:0;z-index:2;
+  background:linear-gradient(180deg,rgba(255,255,255,.02) 0%,rgba(0,0,0,.18) 100%);
+  pointer-events:none;
+}
+.spline-badge-cover{
+  position:absolute;right:10px;bottom:8px;z-index:15;
+  width:175px;height:48px;border-radius:14px;
+  background:rgba(178,180,184,.97);
+}
+.login-nav{
+  position:absolute;top:0;left:0;right:0;z-index:8;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:24px 38px;
+}
+.login-logo{
+  font-family:var(--font-head);
+  font-size:1.75rem;font-weight:800;letter-spacing:-.05em;
+  color:#111827;
+}
+.login-badge{
+  background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.95);
+  border-radius:999px;padding:10px 18px;
+  font-family:var(--font-body);font-size:.8rem;font-weight:700;
+  color:#111827;box-shadow:0 4px 18px rgba(0,0,0,.10);
+}
+.login-watermark{
+  position:absolute;left:50%;top:47%;
+  transform:translate(-50%,-50%);
+  z-index:2;font-family:var(--font-head);
+  font-size:clamp(4rem,16vw,15rem);
+  font-weight:800;letter-spacing:-.08em;
+  color:rgba(255,255,255,.28);pointer-events:none;white-space:nowrap;
+  opacity:.75;
+}
+.login-card{
+  position:absolute;left:50%;bottom:16px;
+  transform:translateX(-50%);z-index:12;
+  width:min(320px,calc(100% - 28px));
+  background:rgba(255,255,255,.32);
+  border:1px solid rgba(255,255,255,.50);
+  border-radius:26px;padding:18px 20px;
+  box-shadow:0 18px 60px rgba(0,0,0,.18);
+  backdrop-filter:blur(18px) saturate(130%);
+}
+.login-card h1{
+  font-family:var(--font-head);
+  font-size:1.7rem;font-weight:800;letter-spacing:-.06em;
+  color:#111827;margin-bottom:2px;
+}
+.login-card .sub{
+  color:rgba(20,20,20,.65);font-size:.82rem;font-weight:600;margin-bottom:10px;
+}
+.lbl{
+  display:block;font-size:.65rem;text-transform:uppercase;
+  letter-spacing:.12em;font-weight:800;color:#111827;
+  margin:8px 0 4px;
+}
+.login-card input{
+  width:100%;border:1px solid rgba(255,255,255,.6);border-radius:14px;
+  padding:10px 13px;outline:none;
+  background:rgba(255,255,255,.92);color:#101828;font-size:.875rem;
+  transition:box-shadow .2s;
+}
+.login-card input:focus{box-shadow:0 0 0 3px rgba(29,110,245,.22)}
+/* FIX: auth-note now more prominent + clearer for professor demo */
+.auth-note{
+  margin-top:12px;font-size:.78rem;color:rgba(20,20,20,.60);
+  text-align:center;font-weight:700;
+  text-shadow:0 1px 8px rgba(255,255,255,.4);
+  background:rgba(255,255,255,.5);border-radius:10px;padding:8px 10px;
+  line-height:1.6;
+}
+.create-mode-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+
+/* ========= BUTTONS ========= */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border-radius:var(--r);padding:10px 16px;
+  font-family:var(--font-body);font-size:.875rem;font-weight:600;
+  transition:transform .15s,box-shadow .15s,opacity .15s;white-space:nowrap;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn-primary{background:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(15,27,45,.25)}
+.btn-primary:hover{box-shadow:var(--shadow)}
+.btn-blue{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(29,110,245,.28)}
+.btn-blue:hover{background:#1558d4;box-shadow:var(--shadow)}
+.btn-white{background:rgba(255,255,255,.88);color:var(--navy);border:1px solid rgba(255,255,255,.6)}
+.btn-ghost{background:var(--surface);border:1px solid var(--line);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--navy);color:var(--navy)}
+.btn-red{background:var(--red-light);color:var(--red)}
+.btn-red:hover{background:#fecaca}
+.btn-green{background:var(--green-light);color:var(--green)}
+.btn-sm{padding:7px 12px;font-size:.8rem;border-radius:10px}
+.btn-icon{width:36px;height:36px;padding:0;border-radius:10px}
+.login-btn{width:100%;margin-top:8px;min-height:42px;font-size:.9rem;font-weight:800;border-radius:14px}
+@media(max-width:640px){
+  .login-nav{padding:14px 18px}
+  .login-badge{display:none}
+  .login-card{bottom:10px!important;padding:20px!important;border-radius:28px!important;width:min(370px,calc(100% - 22px))!important}
+}
+
+/* ========= APP SHELL ========= */
+#app{display:none;min-height:100vh}
+.shell{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:100vh}
+
+/* ========= SIDEBAR ========= */
+.sidebar{
+  position:sticky;top:0;height:100vh;overflow:auto;
+  padding:18px 14px;
+  background:var(--navy);
+  border-right:1px solid rgba(255,255,255,.06);
+  display:flex;flex-direction:column;gap:4px;
+}
+.sidebar::-webkit-scrollbar{width:4px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:4px}
+.brand{
+  display:flex;gap:11px;align-items:center;
+  padding:8px 8px 18px;border-bottom:1px solid rgba(255,255,255,.07);
+  margin-bottom:10px;
+}
+.brand-icon{
+  width:38px;height:38px;border-radius:11px;
+  background:linear-gradient(135deg,#1d6ef5,#3b82f6);
+  display:grid;place-items:center;font-size:1.1rem;flex:none;
+}
+.brand-name{font-family:var(--font-head);font-size:1.2rem;font-weight:800;letter-spacing:-.04em;color:#fff}
+.brand-sub{font-size:.72rem;color:rgba(255,255,255,.4);margin-top:1px}
+.user-chip{
+  display:flex;align-items:center;gap:9px;padding:10px 10px;
+  background:rgba(255,255,255,.06);border-radius:var(--r);margin-bottom:6px;
+}
+.user-chip .ava{
+  width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,#1d6ef5,#6366f1);
+  display:grid;place-items:center;font-size:.85rem;font-weight:700;color:#fff;flex:none;
+}
+.user-chip .info .name{font-size:.85rem;font-weight:600;color:#fff}
+.user-chip .info .role{font-size:.7rem;color:rgba(255,255,255,.45)}
+.nav-section{font-size:.65rem;text-transform:uppercase;letter-spacing:.14em;color:rgba(255,255,255,.28);font-weight:700;padding:10px 10px 4px}
+.nav-btn{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:10px 11px;border-radius:var(--r);
+  font-size:.875rem;font-weight:500;color:rgba(255,255,255,.55);
+  transition:background .15s,color .15s;background:transparent;border:0;
+  position:relative;
+}
+.nav-btn:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.9)}
+.nav-btn.active{background:rgba(29,110,245,.22);color:#5b9eff}
+.nav-btn .icon{width:22px;height:22px;display:grid;place-items:center;font-size:1rem}
+.nav-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sidebar-bottom{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}
+.storage-wrap{padding:12px;background:rgba(255,255,255,.05);border-radius:var(--r)}
+.storage-top{display:flex;justify-content:space-between;font-size:.75rem;color:rgba(255,255,255,.45);font-weight:600;margin-bottom:7px}
+.storage-bar{height:5px;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden}
+.storage-fill{height:100%;background:linear-gradient(90deg,#1d6ef5,#6366f1);border-radius:999px;width:0%;transition:width .4s}
+
+/* ========= MAIN AREA ========= */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{
+  height:var(--topbar);padding:0 26px;
+  background:rgba(240,242,248,.85);
+  border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:20;
+  backdrop-filter:blur(18px);
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  flex:none;
+}
+.breadcrumb{
+  font-family:var(--font-head);font-size:1.05rem;font-weight:700;letter-spacing:-.03em;
+}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.topbar-avatar{
+  width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(135deg,#1d6ef5,#6366f1);
+  display:grid;place-items:center;font-size:.8rem;font-weight:700;color:#fff;
+}
+
+/* ========= PAGE ========= */
+.page{display:none;padding:26px;animation:fadeUp .24s ease}
+.page.active{display:block}
+#page-notes.active{display:flex!important;flex-direction:column}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ========= HERO ========= */
+.hero{
+  background:linear-gradient(130deg,var(--navy) 0%,var(--navy2) 100%);
+  color:#fff;border-radius:var(--r-xl);padding:28px 32px;
+  margin-bottom:20px;box-shadow:var(--shadow-lg);
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;right:-40px;top:-40px;
+  width:220px;height:220px;border-radius:50%;
+  background:rgba(29,110,245,.18);
+}
+.hero::after{
+  content:'';position:absolute;right:80px;bottom:-30px;
+  width:120px;height:120px;border-radius:50%;
+  background:rgba(99,102,241,.14);
+}
+.hero h1{
+  font-family:var(--font-head);font-size:clamp(1.8rem,3.2vw,2.8rem);
+  font-weight:800;letter-spacing:-.05em;line-height:1.05;
+  position:relative;z-index:1;
+}
+.hero p{margin:10px 0 0;color:rgba(255,255,255,.65);font-size:.9rem;max-width:640px;position:relative;z-index:1}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:999px;
+  background:rgba(29,110,245,.3);border:1px solid rgba(29,110,245,.5);
+  font-size:.72rem;font-weight:700;color:#93c5fd;letter-spacing:.05em;text-transform:uppercase;
+  margin-bottom:12px;position:relative;z-index:1;
+}
+
+/* ========= GRID / CARDS ========= */
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px;max-width:100%}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stat{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:20px;box-shadow:var(--shadow-sm);
+  display:flex;flex-direction:column;gap:6px;
+  transition:transform .18s,box-shadow .18s;
+  min-width:0;
+}
+.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.stat-val{font-family:var(--font-head);font-size:2rem;font-weight:800;letter-spacing:-.05em;line-height:1}
+.stat-lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
+.stat-icon{font-size:1.4rem;margin-bottom:4px}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow-sm);overflow:hidden;
+}
+.card-head{
+  padding:14px 18px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.card-title{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}
+.card-body{padding:16px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+/* ========= NOTES ========= */
+.notes-layout{
+  display:grid;
+  grid-template-columns:minmax(260px,300px) 1fr;
+  gap:16px;
+  height:calc(100vh - var(--topbar) - 220px);
+  min-height:500px;
+}
+.note-panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow-sm);overflow:hidden;display:flex;flex-direction:column;
+  height:100%;
+}
+.note-panel-head{padding:14px 14px 10px;flex:none}
+.note-search{
+  width:100%;border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;outline:none;background:var(--surface2);
+  font-size:.875rem;transition:border-color .2s;
+}
+.note-search:focus{border-color:var(--blue)}
+.note-list{flex:1;overflow-y:auto;padding:8px}
+.note-list::-webkit-scrollbar{width:4px}
+.note-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.note-card{
+  border:1px solid var(--line);background:var(--surface2);border-radius:var(--r);
+  padding:13px;margin-bottom:8px;cursor:pointer;transition:.18s ease;
+}
+.note-card:hover,.note-card.active{border-color:var(--blue);background:#fff;box-shadow:var(--shadow-sm)}
+.note-card .nc-title{font-weight:600;font-size:.9rem;letter-spacing:-.02em;color:var(--text)}
+.note-card .nc-preview{color:var(--muted);font-size:.8rem;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note-card .nc-date{color:var(--muted);font-size:.72rem;margin-top:7px}
+.note-count{font-size:.75rem;color:var(--muted);font-weight:600;padding:0 6px 8px}
+.note-editor{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:24px;box-shadow:var(--shadow-sm);
+  display:flex;flex-direction:column;gap:14px;
+  height:100%;overflow:hidden;
+}
+.note-editor input.note-title{
+  font-family:var(--font-head);font-size:2rem;font-weight:800;letter-spacing:-.05em;
+  border:0;border-bottom:1px solid var(--line);padding:0 0 14px;outline:none;
+  background:transparent;width:100%;color:var(--text);flex:none;
+}
+.note-editor textarea.note-body{
+  border:0;outline:none;resize:none;
+  flex:1;
+  line-height:1.8;background:transparent;font-size:.95rem;color:var(--text);width:100%;
+  font-family:var(--font-body);
+}
+.editor-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;flex:none}
+.save-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+  background:var(--green-light);color:var(--green);font-size:.78rem;font-weight:700;
+}
+.save-pill.typing{background:#fef9c3;color:#854d0e}
+
+/* ========= FILES / MEDIA ========= */
+.upload-zone{
+  border:2px dashed var(--line);background:var(--surface);border-radius:var(--r-lg);
+  padding:32px;text-align:center;margin-bottom:16px;cursor:pointer;
+  transition:.2s ease;
+}
+.upload-zone:hover{border-color:var(--blue);background:var(--blue-light);transform:translateY(-2px)}
+.upload-zone .uz-icon{font-size:2.4rem;margin-bottom:10px}
+.upload-zone h3{font-family:var(--font-head);font-weight:700;font-size:1.1rem;margin-bottom:4px}
+.upload-zone p{color:var(--muted);font-size:.85rem;margin-bottom:12px}
+.file-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.file-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:16px;box-shadow:var(--shadow-sm);cursor:pointer;
+  transition:.18s ease;
+}
+.file-card:hover{transform:translateY(-2px);border-color:var(--navy);box-shadow:var(--shadow)}
+.file-icon{
+  width:52px;height:52px;border-radius:14px;background:var(--surface2);
+  display:grid;place-items:center;font-size:1.8rem;margin-bottom:10px;
+  transition:.18s;
+}
+.file-card:hover .file-icon{background:var(--navy);color:#fff}
+.file-name{font-weight:600;font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-meta{font-size:.75rem;color:var(--muted);margin-top:3px}
+.file-actions{display:flex;gap:7px;margin-top:10px}
+.storage-tag{
+  display:inline-block;margin:0 0 14px;padding:8px 14px;border-radius:var(--r);
+  background:rgba(217,119,6,.1);border:1px solid rgba(217,119,6,.25);
+  color:var(--amber);font-size:.8rem;font-weight:600;
+}
+
+/* ========= GROUPS ========= */
+.groups-layout{display:grid;grid-template-columns:300px 1fr;gap:16px}
+.group-card{
+  border:1px solid var(--line);background:var(--surface2);border-radius:var(--r);
+  padding:13px;margin-bottom:8px;cursor:pointer;transition:.18s;
+}
+.group-card:hover,.group-card.active{border-color:var(--blue);background:#fff;box-shadow:var(--shadow-sm)}
+.group-card b{font-size:.9rem;font-weight:600}
+.chip{display:inline-flex;border-radius:999px;background:var(--navy);color:#fff;font-size:.65rem;font-weight:700;padding:3px 9px;margin-top:6px;letter-spacing:.04em}
+.chip.pub{background:var(--blue)}
+.chat-wrap{height:280px;overflow:auto;background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.chat-wrap::-webkit-scrollbar{width:4px}
+.chat-wrap::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.msg{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px}
+.msg-top{display:flex;justify-content:space-between;gap:10px;font-size:.72rem;color:var(--muted);font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.msg-text{font-size:.875rem;font-weight:400}
+.msg-del{background:0;color:var(--red);font-size:.72rem;font-weight:700;float:right}
+.chat-input{display:flex;gap:8px;margin-top:10px}
+.chat-input input{flex:1;border:1px solid var(--line);border-radius:var(--r);padding:10px 13px;outline:none;background:#fff;font-size:.875rem}
+.chat-input input:focus{border-color:var(--blue)}
+.group-empty{padding:20px;text-align:center;color:var(--muted);background:var(--surface);border-radius:var(--r);border:1px solid var(--line)}
+.group-note-box{border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:12px;margin-top:8px}
+.content-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:12px;margin-top:8px}
+.log-row{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:11px;margin-top:7px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--blue);margin-top:6px;flex:none}
+
+/* ========= MODAL ========= */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:800;
+  background:rgba(10,18,35,.6);backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.modal{
+  background:#fff;border-radius:var(--r-xl);width:min(880px,100%);
+  max-height:90vh;overflow:hidden;box-shadow:var(--shadow-xl);
+}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-head h2{font-family:var(--font-head);font-size:1.1rem;font-weight:700;letter-spacing:-.03em}
+.modal-body{padding:20px;max-height:74vh;overflow:auto;background:var(--surface2)}
+.preview-frame{width:100%;min-height:200px;display:flex;align-items:center;justify-content:center;background:#0b1220;border-radius:var(--r-lg);padding:16px}
+.preview-frame img{max-width:100%;max-height:66vh;object-fit:contain;border-radius:var(--r)}
+.preview-frame video{width:100%;max-height:66vh;border-radius:var(--r)}
+.preview-frame audio{width:100%}
+.close-btn{border:1px solid var(--line);background:#fff;border-radius:10px;width:34px;height:34px;font-size:1.1rem;display:grid;place-items:center;cursor:pointer;color:var(--text2)}
+.close-btn:hover{background:var(--surface2)}
+
+/* ========= ADMIN ========= */
+.admin-user-card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;margin-bottom:10px}
+.admin-user-card .info{font-size:.8rem;color:var(--muted);margin-top:3px}
+.admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+
+/* ========= SETTINGS ========= */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);margin-bottom:5px}
+.field input,.field select{
+  width:100%;border:1px solid var(--line);border-radius:var(--r);
+  padding:10px 12px;outline:none;background:var(--surface2);font-size:.875rem;transition:border-color .2s;
+}
+.field input:focus,.field select:focus{border-color:var(--blue);background:#fff}
+
+/* ========= ANALYTICS MINI CHART ========= */
+.an-bar-wrap{display:flex;align-items:flex-end;gap:6px;height:80px;margin-top:10px}
+.an-bar{flex:1;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--blue),#6366f1);min-height:8px;transition:height .4s}
+.an-lbl{font-size:.65rem;color:var(--muted);text-align:center;margin-top:4px;font-weight:600}
+
+/* ========= COLOUR THEME SWATCHES ========= */
+.theme-swatch{
+  width:48px;height:48px;border-radius:14px;cursor:pointer;
+  border:3px solid transparent;
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+  position:relative;
+}
+.theme-swatch:hover{transform:scale(1.12)}
+.theme-swatch.active{border-color:#fff;box-shadow:0 0 0 3px var(--navy),0 6px 18px rgba(0,0,0,.18)}
+.theme-swatch .swatch-label{
+  position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);
+  font-size:.65rem;font-weight:700;color:var(--muted);white-space:nowrap;
+}
+
+/* Theme colour overrides */
+[data-theme="purple"]  { --navy:#4c1d95; --navy2:#5b21b6; --blue:#7c3aed }
+[data-theme="emerald"] { --navy:#064e3b; --navy2:#065f46; --blue:#059669 }
+[data-theme="rose"]    { --navy:#881337; --navy2:#9f1239; --blue:#e11d48 }
+[data-theme="slate"]   { --navy:#1e293b; --navy2:#334155; --blue:#475569 }
+[data-theme="amber"]   { --navy:#78350f; --navy2:#92400e; --blue:#d97706 }
+[data-theme="indigo"]  { --navy:#1e1b4b; --navy2:#312e81; --blue:#4f46e5 }
+[data-theme="teal"]    { --navy:#134e4a; --navy2:#115e59; --blue:#0d9488 }
+[data-theme="navy"]    { --navy:#0f1b2d; --navy2:#1a2d45; --blue:#1d6ef5 }
+
+/* ========= DARK MODE ========= */
+body.dark{ background:#070d1a; color:#e8ecf2 }
+body.dark .main{ background:#070d1a }
+body.dark .topbar{ background:rgba(7,13,26,.88); border-bottom-color:#1a2645 }
+body.dark .hero{ background:linear-gradient(130deg,#0c1832,#111f3a) }
+body.dark .card{ background:#0e1b30; border-color:#1a2645 }
+body.dark .stat{ background:#0e1b30; border-color:#1a2645 }
+body.dark .note-panel{ background:#0e1b30; border-color:#1a2645 }
+body.dark .note-editor{ background:#0e1b30; border-color:#1a2645 }
+body.dark .note-card{ background:#0f1c32; border-color:#1a2645 }
+body.dark .note-card.active{ background:#132041; border-color:var(--blue) }
+body.dark .file-card{ background:#0e1b30; border-color:#1a2645 }
+body.dark .group-card{ background:#0f1c32; border-color:#1a2645 }
+body.dark .msg{ background:#0f1c32; border-color:#1a2645 }
+body.dark .modal{ background:#0e1b30 }
+body.dark .modal-body{ background:#070d1a }
+body.dark .chat-wrap{ background:#0a1220; border-color:#1a2645 }
+body.dark .upload-zone{ background:#0e1b30; border-color:#1a2645 }
+body.dark .admin-user-card{ background:#0e1b30; border-color:#1a2645 }
+body.dark .content-row{ background:#0f1c32; border-color:#1a2645 }
+body.dark .log-row{ background:#0f1c32; border-color:#1a2645 }
+body.dark .group-note-box{ background:#0f1c32; border-color:#1a2645 }
+body.dark #app input,
+body.dark #app textarea,
+body.dark #app select{ background:#070d1a!important; border-color:#1a2645!important; color:#e8ecf2!important }
+body.dark .note-search{ background:#0a1220!important; color:#e8ecf2!important }
+body.dark .chat-input input{ background:#0a1220!important; color:#e8ecf2!important }
+body.dark .storage-tag{ background:rgba(217,119,6,.08); color:#fbbf24 }
+body.dark .btn-ghost{ background:#0e1b30; border-color:#1a2645; color:#94a3b8 }
+body.dark .breadcrumb{ color:#e8ecf2 }
+body.dark .note-title{ color:#e8ecf2 }
+body.dark .note-body{ color:#cbd5e1 }
+
+/* ========= RESPONSIVE ========= */
+@media(max-width:1024px){
+  .grid4{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:880px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:relative;height:auto;flex-direction:row;flex-wrap:wrap;padding:12px;gap:6px}
+  .sidebar .sidebar-bottom{display:none}
+  .notes-layout,.groups-layout,.form-grid,.grid2{grid-template-columns:1fr}
+  .note-list{max-height:300px}
+  .topbar{position:relative}
+  .page{padding:16px}
+}
+@media(max-width:640px){
+  .grid4{grid-template-columns:1fr 1fr}
+  .grid3{grid-template-columns:1fr}
+  .login-nav{padding:14px 18px}
+  .login-card{padding:20px;border-radius:var(--r-xl)}
+  .login-badge{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ========= TOAST CONTAINER ========= -->
+<div id="toastContainer"></div>
+
+<!-- ========= LOGIN PAGE ========= -->
+<section id="loginPage">
+  <div class="spline-bg">
+    <spline-viewer url="https://prod.spline.design/9xuF1oRA5poA131s/scene.splinecode"></spline-viewer>
+  </div>
+  <div class="login-overlay"></div>
+  <div class="spline-badge-cover" aria-hidden="true"></div>
+  <div class="login-watermark">cloudnote</div>
+  <div class="login-nav">
+    <div class="login-logo">CloudNote</div>
+    <div class="login-badge">Final Year Cloud Collaboration Project</div>
+  </div>
+
+  <div class="login-card">
+    <div id="loginForm">
+      <h1>CloudNote</h1>
+      <p class="sub">Single Login · Multi User · Admin Control</p>
+      <!-- FIX: Removed hardcoded credentials from value="" attributes (security risk) -->
+      <span class="lbl">Email</span>
+      <input id="loginEmail" type="email" placeholder="Email" autocomplete="email" />
+      <span class="lbl">Password</span>
+      <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" />
+      <button class="btn btn-primary login-btn" onclick="login()">Login</button>
+      <button class="btn login-btn" style="background:rgba(255,255,255,.92);color:#111827;border:0;margin-top:8px" onclick="showSignup()">Create Account</button>
+      <!-- Demo hint toggle — credentials hidden by default -->
+      <div style="text-align:center;margin-top:10px">
+        <button type="button" onclick="toggleDemoHint()" style="background:none;border:none;cursor:pointer;font-size:.75rem;color:rgba(20,20,20,.5);font-weight:700;letter-spacing:.04em;text-decoration:underline;text-underline-offset:3px;">
+          Show demo credentials
+        </button>
+      </div>
+      <div id="demoHint" style="display:none;margin-top:8px" class="auth-note">
+        👑 Admin: admin@cloudnote.app / admin666<br>
+        👤 Demo: aryan@cloudnote.app / cloudnote123
+      </div>
+    </div>
+
+    <div id="signupForm" class="hidden">
+      <div class="create-mode-title">
+        <h1>Create</h1>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,.92);color:#111827" onclick="showLogin()">← Back</button>
+      </div>
+      <p class="sub">Create your private CloudNote workspace.</p>
+      <span class="lbl">Name</span>
+      <!-- FIX: Removed hardcoded value="Aryan" / "aryan@cloudnote.app" — avoids duplicate account confusion -->
+      <input id="signupName" placeholder="Your name" autocomplete="name" />
+      <span class="lbl">Email</span>
+      <input id="signupEmail" type="email" placeholder="Email" autocomplete="email" />
+      <span class="lbl">Password</span>
+      <input id="signupPassword" type="password" placeholder="Min 6 characters" autocomplete="new-password" />
+      <button class="btn btn-primary login-btn" onclick="signup()">Create Account</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========= APP ========= -->
+<section id="app">
+  <div class="shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">☁️</div>
+        <div>
+          <div class="brand-name">CloudNote</div>
+          <div class="brand-sub">Cloud Workspace v4</div>
+        </div>
+      </div>
+
+      <div class="user-chip">
+        <div class="ava" id="sideAvatar">AD</div>
+        <div class="info">
+          <div class="name" id="sidebarName">Admin</div>
+          <div class="role" id="sidebarRole">Administrator</div>
+        </div>
+      </div>
+
+      <div class="nav-section">Personal</div>
+      <button class="nav-btn active" data-page="dashboard" onclick="go('dashboard')">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-btn" data-page="notes" onclick="go('notes')">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>
+        Notes
+      </button>
+      <button class="nav-btn" data-page="files" onclick="go('files')">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Files
+      </button>
+      <button class="nav-btn" data-page="media" onclick="go('media')">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>
+        Media
+      </button>
+
+      <div class="nav-section">Collaboration</div>
+      <button class="nav-btn" data-page="groups" onclick="go('groups')">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Groups
+      </button>
+      <button class="nav-btn" data-page="analytics" onclick="go('analytics')">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analytics
+      </button>
+      <button class="nav-btn hidden" id="adminNav" data-page="admin" onclick="go('admin')">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Admin Panel
+      </button>
+      <button class="nav-btn" data-page="settings" onclick="go('settings')">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+
+      <div class="sidebar-bottom">
+        <div class="storage-wrap">
+          <div class="storage-top"><span>Storage Used</span><span id="storageText">0 MB</span></div>
+          <div class="storage-bar"><div class="storage-fill" id="storageFill"></div></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="topbar">
+        <div class="breadcrumb" id="breadcrumb">Dashboard</div>
+        <div class="topbar-right">
+          <button class="btn btn-ghost btn-sm" onclick="shareQR()">🔗 Share</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleTheme()">🌙</button>
+          <div class="topbar-avatar" id="avatar">AD</div>
+          <button class="btn btn-red btn-sm" onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <!-- ===== DASHBOARD ===== -->
+      <section id="page-dashboard" class="page active">
+        <div class="hero">
+          <div class="hero-tag">☁️ CloudNote Platform</div>
+          <h1 id="heroGreeting">Welcome back!</h1>
+          <p>Secure private workspaces · Group collaboration · Media sharing · Admin monitoring</p>
+        </div>
+        <div class="grid4">
+          <div class="stat"><div class="stat-icon">📝</div><div class="stat-val" id="stNotes">0</div><div class="stat-lbl">Notes</div></div>
+          <div class="stat"><div class="stat-icon">📁</div><div class="stat-val" id="stFiles">0</div><div class="stat-lbl">Files</div></div>
+          <div class="stat"><div class="stat-icon">👥</div><div class="stat-val" id="stGroups">0</div><div class="stat-lbl">Groups</div></div>
+          <div class="stat"><div class="stat-icon">💬</div><div class="stat-val" id="stMsgs">0</div><div class="stat-lbl">Messages</div></div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Recent Activity</div></div>
+            <div class="card-body" id="recentActivity"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Platform Architecture</div></div>
+            <div class="card-body">
+              <div class="content-row"><div><b>Isolated User Workspaces</b><div class="file-meta">Each account has private notes, files, media and settings.</div></div></div>
+              <div class="content-row"><div><b>Admin Control Panel</b><div class="file-meta">Admin can view all users, reset passwords and inspect activity logs.</div></div></div>
+              <div class="content-row"><div><b>LocalStorage Demo Mode</b><div class="file-meta">Data persists in browser. Firebase/AWS S3 is the production upgrade path.</div></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== NOTES ===== -->
+      <section id="page-notes" class="page" style="display:none;padding:16px;height:calc(100vh - var(--topbar));overflow:hidden;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none">
+          <div>
+            <div style="font-family:var(--font-head);font-size:1.3rem;font-weight:800;letter-spacing:-.04em">My Notes</div>
+            <div style="font-size:.78rem;color:var(--muted);font-weight:500;margin-top:1px">Auto-saving private workspace</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" onclick="newNote()">+ New Note</button>
+            <button class="btn btn-ghost btn-sm" onclick="duplicateNote()">Duplicate</button>
+            <button class="btn btn-ghost btn-sm" onclick="changeFont()">🔤 Font</button>
+            <button class="btn btn-ghost btn-sm" onclick="shareQR('CloudNote Notes')">🔗 Share</button>
+          </div>
+        </div>
+        <div class="notes-layout" style="flex:1;min-height:0">
+          <div class="note-panel">
+            <div class="note-panel-head">
+              <div class="card-title" style="margin-bottom:8px">Your Notes</div>
+              <input class="note-search" id="noteSearch" placeholder="🔍 Search notes..." oninput="renderNotes()">
+            </div>
+            <div class="note-list" id="noteList"></div>
+          </div>
+          <div class="note-editor" id="noteEditor">
+            <p style="color:var(--muted)">Select or create a note to start writing.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== FILES ===== -->
+      <section id="page-files" class="page">
+        <div class="hero"><h1>Files</h1><p>Upload and manage your private files securely.</p></div>
+        <div class="storage-tag">⚡ Demo Mode — Files save in this browser. Connect Firebase/AWS S3 for production cloud storage.</div>
+        <div class="upload-zone" onclick="uploadFiles('personal')">
+          <div class="uz-icon">📁</div>
+          <h3>Upload Files</h3>
+          <p>PDF, documents, images, videos and audio — up to 3.8 MB per file in demo mode.</p>
+          <span class="btn btn-primary btn-sm">Choose Files</span>
+        </div>
+        <div class="file-grid" id="fileGrid"></div>
+      </section>
+
+      <!-- ===== MEDIA ===== -->
+      <section id="page-media" class="page">
+        <div class="hero"><h1>Media Gallery</h1><p>Images, videos and audio with in-app preview.</p></div>
+        <div class="storage-tag">⚡ Demo Mode — Media saves in browser. Firebase Storage handles permanent production hosting.</div>
+        <div class="upload-zone" onclick="uploadFiles('personal')">
+          <div class="uz-icon">🖼️</div>
+          <h3>Upload Media</h3>
+          <p>Images and videos preview inline. Audio plays directly in the app.</p>
+          <span class="btn btn-primary btn-sm">Choose Media</span>
+        </div>
+        <div class="file-grid" id="mediaGrid"></div>
+      </section>
+
+      <!-- ===== GROUPS ===== -->
+      <section id="page-groups" class="page">
+        <div class="hero"><h1>Groups</h1><p>Create groups, collaborate and share notes or files.</p></div>
+        <div class="actions">
+          <button class="btn btn-primary" onclick="createGroup()">+ Create Group</button>
+          <button class="btn btn-ghost" onclick="joinGroup()">Join by ID</button>
+          <button class="btn btn-blue" onclick="shareQR(activeGroupText())">📤 Invite QR</button>
+        </div>
+        <div class="groups-layout">
+          <div class="card">
+            <div class="card-head"><div class="card-title">My Groups</div></div>
+            <div class="card-body" id="groupList"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title" id="groupTitle">Group</div>
+                <div class="file-meta" id="groupMeta">Workspace group</div>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="handleRequests()">Requests</button>
+            </div>
+            <div class="card-body">
+              <div class="chat-wrap" id="chatBox"></div>
+              <div class="chat-input">
+                <input id="msgInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMsg()">
+                <button class="btn btn-blue btn-sm" onclick="sendMsg()">Send</button>
+              </div>
+              <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+              <div class="actions">
+                <button class="btn btn-ghost btn-sm" onclick="addGroupNote()">📝 Add Note</button>
+                <button class="btn btn-ghost btn-sm" onclick="uploadFiles('group')">📁 Upload</button>
+              </div>
+              <div id="groupContent"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ANALYTICS ===== -->
+      <section id="page-analytics" class="page">
+        <div class="hero"><h1>Analytics</h1><p>Platform and workspace activity insights.</p></div>
+        <div class="grid4">
+          <div class="stat"><div class="stat-icon">👤</div><div class="stat-val" id="anUsers">1</div><div class="stat-lbl">Users</div></div>
+          <div class="stat"><div class="stat-icon">👥</div><div class="stat-val" id="anGroups">0</div><div class="stat-lbl">Groups</div></div>
+          <div class="stat"><div class="stat-icon">⬆️</div><div class="stat-val" id="anUploads">0</div><div class="stat-lbl">Uploads</div></div>
+          <div class="stat"><div class="stat-icon">🗑️</div><div class="stat-val" id="anDeleted">0</div><div class="stat-lbl">Deleted</div></div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Activity Timeline</div></div>
+            <div class="card-body" id="activityTimeline"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Workspace Overview</div></div>
+            <div class="card-body" id="anChart">
+              <p class="file-meta">Workspace data will appear after activity.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ADMIN ===== -->
+      <section id="page-admin" class="page">
+        <div class="hero"><h1>Admin Dashboard</h1><p>Manage users, inspect activity and control the platform.</p></div>
+        <div class="grid2">
+          <div class="card"><div class="card-head"><div class="card-title">Registered Users</div></div><div class="card-body" id="adminUsers"></div></div>
+          <div class="card"><div class="card-head"><div class="card-title">Deleted Messages</div></div><div class="card-body" id="adminDeleted"></div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-head"><div class="card-title">All Activity Logs</div></div>
+          <div class="card-body" id="adminLogs"></div>
+        </div>
+      </section>
+
+      <!-- ===== SETTINGS ===== -->
+      <section id="page-settings" class="page">
+        <div class="hero"><h1>Settings</h1><p>Manage your account, password and appearance preferences.</p></div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Account Details</div></div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="field"><label>Display Name</label><input id="setName" autocomplete="name"></div>
+                <div class="field"><label>Email Address</label><input id="setEmail" autocomplete="email"></div>
+              </div>
+              <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Change Password</div></div>
+            <div class="card-body">
+              <!-- FIX: Added minlength hint + autocomplete -->
+              <div class="field"><label>New Password (min 6 chars)</label><input id="setPassword" type="password" placeholder="Enter new password" autocomplete="new-password" minlength="6"></div>
+              <button class="btn btn-blue" onclick="changePassword()">Update Password</button>
+            </div>
+          </div>
+
+          <!-- COLOUR THEME PICKER -->
+          <div class="card" style="grid-column:1/-1">
+            <div class="card-head"><div class="card-title">🎨 Accent Colour Theme</div></div>
+            <div class="card-body">
+              <p class="file-meta" style="margin-bottom:14px">Choose an accent colour that applies across the sidebar, buttons and highlights.</p>
+              <div id="themePicker" style="display:flex;gap:12px;flex-wrap:wrap"></div>
+              <p class="file-meta" style="margin-top:14px" id="activeThemeName">Active: Navy Blue (Original)</p>
+            </div>
+          </div>
+
+          <!-- FONT PICKER -->
+          <div class="card" style="grid-column:1/-1">
+            <div class="card-head"><div class="card-title">🔤 Typography / Font Style</div></div>
+            <div class="card-body">
+              <p class="file-meta" style="margin-bottom:14px">Choose the interface font. Applies to the whole app including the note editor.</p>
+              <div id="fontPicker" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+              <p class="file-meta" style="margin-top:14px" id="activeFontName">Active: DM Sans (Default)</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title">Appearance & Data</div></div>
+            <div class="card-body">
+              <div class="actions">
+                <button class="btn btn-ghost" onclick="toggleTheme()">🌙 Toggle Dark Mode</button>
+                <button class="btn btn-red" onclick="resetDemo()">🗑 Reset Demo Data</button>
+              </div>
+              <p class="file-meta" style="margin-top:8px">Resetting will clear all users, notes, and files stored in this browser.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</section>
+
+<!-- ========= CORE JS ========= -->
+<script>
+/* ── CloudNote v4 — Final Edition (Security + Bug Fixes) ── */
+const STORE   = "cloudnote_professional_users_v1";
+const SESSION = "cloudnote_professional_session_v1";
+const MAX_MB  = 3.8;
+
+/* ── Helpers ── */
+function uid()  { return "id_" + Math.random().toString(36).slice(2,9) + "_" + Date.now().toString(36).slice(-4) }
+
+/* FIX: Hardened esc() — now handles all HTML-injection vectors robustly */
+function esc(v) {
+  if(v === null || v === undefined) return "";
+  return String(v).replace(/[&<>"'`]/g, s => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[s]));
+}
+
+function now()  { return new Date().toLocaleString() }
+function today(){ return new Date().toLocaleDateString() }
+function fmt(b) { return b ? Math.max(1, Math.round(b / 1024)) + " KB" : "0 KB" }
+function icon(f){ const m=f?.mime||"", n=(f?.name||"").toLowerCase();
+  if(m.startsWith("image/"))return"🖼️"; if(m.startsWith("video/"))return"🎬";
+  if(m.startsWith("audio/"))return"🎵"; if(n.endsWith(".pdf"))return"📕"; return"📄" }
+
+/* FIX: Validate IDs are from our uid() format to block injection in onclick */
+function validId(id){ return typeof id === "string" && /^id_[a-z0-9_]+$/i.test(id) }
+/* FIX: Safe integer guard for openGroupContent index */
+function safeIdx(n){ const i=parseInt(n,10); return isNaN(i)||i<0?-1:i }
+
+function toggleDemoHint(){
+  const hint = document.getElementById("demoHint");
+  const btn = hint.previousElementSibling.querySelector("button");
+  if(!hint) return;
+  const visible = hint.style.display !== "none";
+  hint.style.display = visible ? "none" : "block";
+  btn.textContent = visible ? "Show demo credentials" : "Hide demo credentials";
+}
+
+/* ── Toast notifications ── */
+function toast(msg, type="info", dur=3200){
+  const c = document.getElementById("toastContainer");
+  const t = document.createElement("div");
+  t.className = "toast " + type;
+  const icons = {success:"✅", error:"❌", info:"ℹ️"};
+  // FIX: Use textContent for icon, esc() for message — no raw HTML
+  const iconSpan = document.createElement("span"); iconSpan.textContent = icons[type]||"ℹ️";
+  const msgSpan  = document.createElement("span"); msgSpan.textContent = msg;
+  t.appendChild(iconSpan); t.appendChild(msgSpan);
+  c.appendChild(t);
+  setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 250) }, dur);
+}
+function tConfirm(msg){ return window.confirm(msg) }
+function tPrompt(msg, def=""){ return window.prompt(msg, def) }
+
+/* ── Default data ── */
+const adminDefault = {
+  id:"admin_root", role:"admin", name:"CloudNote Admin",
+  email:"admin@cloudnote.app", password:"admin666",
+  notes:[], files:[], groups:[], messages:[], deleted:[],
+  logs:[{action:"Admin account initialized", time:now(), by:"System"}]
+};
+const userDefault = {
+  id:"user_aryan", role:"user", name:"Aryan",
+  email:"aryan@cloudnote.app", password:"cloudnote123",
+  notes:[
+    {id:"n1", title:"CloudNote Project Overview", body:"This is my private note. Other users cannot see it. CloudNote features isolated workspaces per user, admin control, media preview, group collaboration and Netlify deployment.", date:today()},
+    {id:"n2", title:"Submission Points", body:"1. Isolated user workspaces\n2. Admin control panel\n3. Media preview modal\n4. Group collaboration & chat\n5. File uploads (browser demo)\n6. Activity logs\n7. Dark mode\n8. QR share links", date:today()}
+  ],
+  files:[], groups:[
+    {id:"g1", name:"BCA Final Year Project", type:"Private", owner:"Aryan",
+     members:["Aryan"], requests:["Rahul"],
+     content:[{type:"note", title:"Group Plan", text:"CloudNote final year collaboration project for BCA."}]}
+  ],
+  messages:[{id:"m1", groupId:"g1", user:"Aryan", text:"Welcome to the CloudNote group workspace! 👋", time:now(), deleted:false}],
+  deleted:[], logs:[{action:"Demo workspace initialized", time:now(), by:"System"}],
+  activeNoteId:"n1", activeGroup:"g1"
+};
+
+/* ── Storage ── */
+function getUsers(){
+  let u=[];
+  try{ u=JSON.parse(localStorage.getItem(STORE)||"[]") }catch(e){ u=[] }
+  if(!Array.isArray(u)) u=[];
+  let dirty=false;
+  if(!u.find(x=>x.email==="admin@cloudnote.app")){ u.push(structuredClone(adminDefault)); dirty=true; }
+  if(!u.find(x=>x.email==="aryan@cloudnote.app")){ u.push(structuredClone(userDefault));  dirty=true; }
+  if(dirty) localStorage.setItem(STORE, JSON.stringify(u));
+  return u;
+}
+function saveUsers(u){
+  try{ localStorage.setItem(STORE, JSON.stringify(u)); return true }
+  catch(e){ toast("Browser storage full. Integrate Firebase for production.", "error"); return false }
+}
+function session(){ try{ return JSON.parse(localStorage.getItem(SESSION)||"null") }catch(e){ return null } }
+function setSession(id){ localStorage.setItem(SESSION, JSON.stringify({uid:id})) }
+function clearSession(){ localStorage.removeItem(SESSION) }
+function current(){ const s=session(); return s ? getUsers().find(u=>u.id===s.uid) : null }
+function updateUser(user){ const u=getUsers(), i=u.findIndex(x=>x.id===user.id); if(i>=0){ u[i]=user; saveUsers(u) } }
+function log(user, action){
+  user.logs = user.logs||[];
+  user.logs.unshift({action, time:now(), by:user.email});
+  if(user.logs.length > 200) user.logs = user.logs.slice(0, 200);
+  updateUser(user);
+}
+function allFiles(){ return getUsers().flatMap(u=>(u.files||[]).map(f=>({...f, owner:u.email, ownerName:u.name}))) }
+function allGroups(){ return getUsers().flatMap(u=>(u.groups||[]).map(g=>({...g, ownerEmail:u.email, ownerName:u.name}))) }
+function allMessages(){ return getUsers().flatMap(u=>(u.messages||[]).map(m=>({...m, owner:u.email}))) }
+function allDeleted(){ return getUsers().flatMap(u=>(u.deleted||[]).map(d=>({...d, owner:u.email}))) }
+
+/* ── Auth ── */
+function showSignup(){ loginForm.classList.add("hidden"); signupForm.classList.remove("hidden") }
+function showLogin(){ signupForm.classList.add("hidden"); loginForm.classList.remove("hidden") }
+
+function signup(){
+  const name=signupName.value.trim(), email=signupEmail.value.trim().toLowerCase(), password=signupPassword.value.trim();
+  if(!name||!email||!password){ toast("Please fill in all fields.", "error"); return }
+  /* FIX: Minimum password length enforcement */
+  if(password.length < 6){ toast("Password must be at least 6 characters.", "error"); return }
+  /* FIX: Basic email format validation */
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast("Please enter a valid email address.", "error"); return }
+  const u=getUsers();
+  if(u.find(x=>x.email===email)){ toast("An account with this email already exists.", "error"); return }
+  u.push({id:uid(), role:"user", name, email, password,
+    notes:[], files:[], groups:[], messages:[], deleted:[],
+    logs:[{action:"Account created", time:now(), by:"System"}],
+    activeNoteId:null, activeGroup:null});
+  saveUsers(u);
+  toast("Account created! Sign in now.", "success");
+  /* FIX: Don't auto-fill password into login field after signup (security) */
+  loginEmail.value=email; loginPassword.value=""; showLogin();
+}
+
+function login(){
+  const email=loginEmail.value.trim().toLowerCase(), password=loginPassword.value.trim();
+  /* FIX: Prevent empty-string login bypass */
+  if(!email||!password){ toast("Please enter your email and password.", "error"); return }
+  const user=getUsers().find(u=>u.email===email && u.password===password);
+  if(!user){ toast("Wrong email or password.", "error"); return }
+  setSession(user.id);
+  log(user, user.role==="admin" ? "Admin signed in" : "User signed in");
+  loginPage.style.display="none"; app.style.display="block";
+  go("dashboard");
+  toast(`Welcome back, ${user.name}!`, "success");
+}
+
+function logout(){
+  clearSession();
+  app.style.display="none";
+  loginPage.style.display="block";
+  /* FIX: Clear login fields on logout for security */
+  loginEmail.value=""; loginPassword.value="";
+}
+
+/* ── Navigation ── */
+function go(page){
+  const user=current(); if(!user) return;
+  /* FIX: Whitelist valid page names to prevent DOM injection */
+  const validPages = ["dashboard","notes","files","media","groups","analytics","admin","settings"];
+  if(!validPages.includes(page)){ toast("Invalid page.", "error"); return }
+  if(page==="admin" && user.role!=="admin"){ toast("Admin access only.", "error"); return }
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+page).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active", b.dataset.page===page));
+  /* FIX: Use textContent (not innerHTML) for breadcrumb to prevent injection */
+  breadcrumb.textContent = page.charAt(0).toUpperCase()+page.slice(1);
+  renderAll();
+}
+
+/* ── Identity ── */
+function renderIdentity(){
+  const user=current(); if(!user) return;
+  const isAdmin=user.role==="admin";
+  const initials=(user.name||user.email).slice(0,2).toUpperCase();
+  /* FIX: Use textContent everywhere instead of innerHTML for user-controlled data */
+  avatar.textContent=initials; sideAvatar.textContent=initials;
+  sidebarName.textContent=user.name;
+  sidebarRole.textContent=isAdmin ? "👑 Administrator" : "👤 User";
+  heroGreeting.textContent="Welcome back, "+user.name+"!";
+  adminNav.classList.toggle("hidden", !isAdmin);
+}
+
+/* ── Stats ── */
+function renderStats(){
+  const user=current(); if(!user) return;
+  const isAdmin=user.role==="admin";
+  const users=getUsers();
+  const notes  = isAdmin ? users.reduce((a,u)=>a+(u.notes||[]).length,0) : (user.notes||[]).length;
+  const files  = isAdmin ? allFiles().length : (user.files||[]).length;
+  const groups = isAdmin ? allGroups().length : (user.groups||[]).length;
+  const msgs   = isAdmin ? allMessages().filter(m=>!m.deleted).length : (user.messages||[]).filter(m=>!m.deleted).length;
+  stNotes.textContent=notes; stFiles.textContent=files; stGroups.textContent=groups; stMsgs.textContent=msgs;
+  anUsers.textContent=isAdmin?users.length:1; anGroups.textContent=groups;
+  anUploads.textContent=files; anDeleted.textContent=isAdmin?allDeleted().length:(user.deleted||[]).length;
+  const size=(isAdmin?allFiles():(user.files||[])).reduce((a,f)=>a+(f.size||0),0);
+  storageText.textContent=(size/1024/1024).toFixed(2)+" MB";
+  storageFill.style.width=Math.min(100,(size/1000000)*10)+"%";
+  const logs=(isAdmin?users.flatMap(u=>(u.logs||[]).map(l=>({...l,owner:u.email}))):(user.logs||[]).map(l=>({...l,owner:user.email}))).slice(0,8);
+  const logHtml=logs.map(l=>`<div class="log-row"><span class="dot"></span><div><b>${esc(l.action)}</b><div class="file-meta">${esc(l.owner)} · ${esc(l.time)}</div></div></div>`).join("")||`<p class="file-meta">No activity yet.</p>`;
+  if(recentActivity) recentActivity.innerHTML=logHtml;
+  if(activityTimeline) activityTimeline.innerHTML=logHtml;
+  const anChart=document.getElementById("anChart");
+  if(anChart){
+    const bars=[["Notes",notes],["Files",files],["Groups",groups],["Msgs",msgs]];
+    const max=Math.max(1,...bars.map(b=>b[1]));
+    /* FIX: values are numbers only — safe to interpolate directly */
+    anChart.innerHTML=`<div class="an-bar-wrap">${bars.map(([lbl,val])=>`<div style="flex:1;text-align:center"><div class="an-bar" style="height:${Math.round((val/max)*70)+10}px"></div><div class="an-lbl">${esc(lbl)}<br>${Number(val)}</div></div>`).join("")}</div>`;
+  }
+}
+
+/* ── Notes ── */
+function renderNotes(){
+  const user=current(); if(!user) return;
+  if(user.role==="admin"){
+    noteList.innerHTML=`<p class="file-meta" style="padding:14px">Admin can inspect users in the Admin Panel.</p>`;
+    noteEditor.innerHTML=`<h2 style="font-family:var(--font-head)">Admin Mode</h2><p class="file-meta">Sign in as a regular user to write notes.</p>`;
+    return;
+  }
+  const q=(document.getElementById("noteSearch")?.value||"").toLowerCase();
+  const filtered=(user.notes||[]).filter(n=>(n.title+n.body).toLowerCase().includes(q));
+  if(!user.activeNoteId && filtered[0]) user.activeNoteId=filtered[0].id;
+  /* FIX: note IDs validated before embedding in onclick strings */
+  noteList.innerHTML=`<div class="note-count">${filtered.length} note${filtered.length===1?'':'s'}</div>`+
+    (filtered.map(n=> {
+      const safeId = validId(n.id) ? n.id : "";
+      return `<div class="note-card ${n.id===user.activeNoteId?'active':''}" onclick="openNote('${safeId}')">
+        <div class="nc-title">${esc(n.title||"Untitled Note")}</div>
+        <div class="nc-preview">${esc(n.body||"No content yet.")}</div>
+        <div class="nc-date">${esc(n.date||today())}</div>
+      </div>`;
+    }).join("")||`<p class="file-meta" style="padding:14px">No notes yet. Create one!</p>`);
+  const n=(user.notes||[]).find(x=>x.id===user.activeNoteId);
+  if(!n){ noteEditor.innerHTML=`<p class="file-meta">Create a new note to get started.</p>`; return }
+  const safeNoteId = validId(n.id) ? n.id : "";
+  noteEditor.innerHTML=`
+    <input class="note-title" id="noteTitleInput" value="${esc(n.title)}" placeholder="Note title" autocomplete="off">
+    <textarea class="note-body" id="noteBodyInput" placeholder="Write your note here...">${esc(n.body)}</textarea>
+    <div class="editor-footer">
+      <span class="save-pill" id="saveStatus">✅ Ready</span>
+      <div class="actions" style="margin:0">
+        <button class="btn btn-primary btn-sm" onclick="saveNote('${safeNoteId}')">💾 Save</button>
+        <button class="btn btn-red btn-sm" onclick="deleteNote('${safeNoteId}')">🗑 Delete</button>
+        <button class="btn btn-ghost btn-sm" onclick="newNote()">+ New</button>
+      </div>
+    </div>`;
+  const saveStatus=document.getElementById("saveStatus");
+  const noteTitleInput=document.getElementById("noteTitleInput");
+  const noteBodyInput=document.getElementById("noteBodyInput");
+  let timer;
+  const autosave=()=>{
+    clearTimeout(timer);
+    saveStatus.className="save-pill typing"; saveStatus.textContent="✏️ Typing...";
+    timer=setTimeout(()=>saveNote(n.id,true), 600);
+  };
+  noteTitleInput.addEventListener("input", autosave);
+  noteBodyInput.addEventListener("input", autosave);
+}
+function openNote(noteId){
+  if(!validId(noteId)){ toast("Invalid note.", "error"); return }
+  const u=current(); u.activeNoteId=noteId; updateUser(u); renderNotes()
+}
+function newNote(){
+  const u=current();
+  if(u.role==="admin"){ toast("Admin cannot create notes. Use a user account.", "error"); return }
+  const n={id:uid(), title:"Untitled Note", body:"", date:today()};
+  u.notes.unshift(n); u.activeNoteId=n.id;
+  log(u,"Created new note"); renderAll();
+}
+function saveNote(noteId, silent=false){
+  /* FIX: Validate noteId before using */
+  if(!validId(noteId)){ if(!silent) toast("Invalid note ID.", "error"); return }
+  const u=current(); const n=u.notes.find(x=>x.id===noteId); if(!n) return;
+  const ti=document.getElementById("noteTitleInput"), bi=document.getElementById("noteBodyInput");
+  n.title=ti?.value||"Untitled Note"; n.body=bi?.value||""; n.date=today();
+  updateUser(u);
+  const ss=document.getElementById("saveStatus");
+  if(ss){ ss.className="save-pill"; ss.textContent="✅ Saved" }
+  if(!silent) toast("Note saved successfully!", "success");
+  renderStats();
+}
+function deleteNote(noteId){
+  if(!validId(noteId)){ toast("Invalid note ID.", "error"); return }
+  if(!tConfirm("Delete this note? This cannot be undone.")) return;
+  const u=current(); u.notes=u.notes.filter(n=>n.id!==noteId);
+  u.activeNoteId=u.notes[0]?.id||null;
+  log(u,"Deleted note"); toast("Note deleted.", "info"); renderAll();
+}
+function duplicateNote(){
+  const u=current();
+  if(u.role==="admin"){ toast("Login as a user to duplicate notes.", "error"); return }
+  const n=(u.notes||[]).find(x=>x.id===u.activeNoteId);
+  if(!n){ toast("Select a note first.", "error"); return }
+  const copy={id:uid(), title:(n.title||"Untitled Note")+" (Copy)", body:n.body||"", date:today()};
+  u.notes.unshift(copy); u.activeNoteId=copy.id;
+  log(u,"Duplicated note"); toast("Note duplicated!", "success"); renderAll();
+}
+
+/* ── Files ── */
+function renderFiles(){
+  const u=current(); if(!u) return;
+  const files=u.role==="admin"?allFiles():(u.files||[]);
+  fileGrid.innerHTML=files.map(f=>fileCard(f)).join("")||`<p class="file-meta">No files uploaded yet.</p>`;
+  const media=files.filter(f=>(f.mime||"").startsWith("image/")||(f.mime||"").startsWith("video/")||(f.mime||"").startsWith("audio/"));
+  mediaGrid.innerHTML=media.map(f=>fileCard(f)).join("")||`<p class="file-meta">No media uploaded yet.</p>`;
+}
+function fileCard(f){
+  const safeId = validId(f.id) ? f.id : "";
+  /* FIX: owner is escaped safely in the onclick attribute */
+  return `<div class="file-card" onclick="previewFile('${safeId}','${esc(f.owner||'')}')">
+    <div class="file-icon">${icon(f)}</div>
+    <div class="file-name">${esc(f.name)}</div>
+    <div class="file-meta">${f.owner?esc(f.owner)+" · ":""}${fmt(f.size)}</div>
+  </div>`
+}
+function previewFile(fileId, ownerEmail){
+  /* FIX: Guard against empty/invalid IDs */
+  if(!fileId){ return }
+  let file=null;
+  if(ownerEmail){ const owner=getUsers().find(u=>u.email===ownerEmail); file=(owner?.files||[]).find(f=>f.id===fileId) }
+  else file=(current().files||[]).find(f=>f.id===fileId)||allFiles().find(f=>f.id===fileId);
+  previewItem(file);
+}
+function previewItem(item){
+  if(!item) return;
+  const src=item.data||item.url, mime=item.mime||"";
+  /* FIX: Only allow data: URIs for src to prevent open redirect / XSS */
+  const safeSrc = (src && (src.startsWith("data:") || src.startsWith("blob:"))) ? src : null;
+  let body=`<p>${esc(item.name||item.title||"Preview")}</p>`;
+  if(safeSrc&&mime.startsWith("image/")) {
+    const imgEl = document.createElement("div"); imgEl.className="preview-frame";
+    body=`<div class="preview-frame"><img src="${safeSrc}" alt="${esc(item.name||"")}"></div>`;
+  } else if(safeSrc&&mime.startsWith("video/")) {
+    body=`<div class="preview-frame"><video controls autoplay playsinline src="${safeSrc}"></video></div>`;
+  } else if(safeSrc&&mime.startsWith("audio/")) {
+    body=`<div class="preview-frame"><audio controls autoplay src="${safeSrc}"></audio></div>`;
+  } else if(safeSrc) {
+    body=`<div class="preview-frame" style="background:#fff;display:block;text-align:center;padding:32px"><p style="margin-bottom:14px">Preview unavailable for this file type.</p><a class="btn btn-blue" href="${safeSrc}" download="${esc(item.name||"file")}">Download File</a></div>`;
+  }
+  showModal(item.title||item.name||"Preview", body);
+}
+function readFile(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file) }) }
+
+/* FIX: Stricter MIME type allowlist to prevent arbitrary file execution */
+const ALLOWED_MIME = [
+  "image/jpeg","image/png","image/gif","image/webp","image/svg+xml",
+  "video/mp4","video/webm","video/ogg",
+  "audio/mpeg","audio/ogg","audio/wav","audio/webm",
+  "application/pdf","text/plain",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+];
+
+function uploadFiles(scope){
+  const u=current();
+  if(u.role==="admin"){ toast("Login as a user to upload files.", "error"); return }
+  const inp=document.createElement("input"); inp.type="file"; inp.multiple=true;
+  inp.accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx";
+  inp.onchange=async()=>{
+    for(const file of inp.files){
+      if(file.size/1024/1024>MAX_MB){ toast(file.name+" exceeds the 3.8 MB demo limit.", "error"); continue }
+      /* FIX: Validate MIME type against allowlist */
+      if(!ALLOWED_MIME.includes(file.type)){
+        toast(file.name+": file type not allowed.", "error"); continue
+      }
+      const data=await readFile(file);
+      const item={id:uid(),name:file.name,title:file.name,mime:file.type,size:file.size,data,url:data,time:now()};
+      if(scope==="group"){
+        let g=u.groups.find(x=>x.id===u.activeGroup)||u.groups?.[0];
+        if(!g){ g={id:uid(),name:"My Group",type:"Private",owner:u.name,members:[u.name],requests:[],content:[]}; u.groups.push(g); u.activeGroup=g.id }
+        g.content.unshift({...item,type:"file"});
+      } else u.files.unshift(item);
+      u.logs.unshift({action:"Uploaded "+file.name, time:now(), by:u.email});
+    }
+    updateUser(u); toast("Upload complete!", "success"); renderAll();
+  };
+  inp.click();
+}
+
+/* ── Groups ── */
+function renderGroups(){
+  const u=current(); if(!u) return;
+  const groups=u.role==="admin"?allGroups():(u.groups||[]);
+  groupList.innerHTML=groups.map(g=>{
+    const safeGid = validId(g.id) ? g.id : "";
+    return `<div class="group-card ${g.id===u.activeGroup?'active':''}" onclick="selectGroup('${safeGid}')">
+      <b>${esc(g.name||"Untitled Group")}</b>
+      <div class="file-meta">${esc(g.ownerEmail||g.owner||u.email)} · ${(g.members||[]).length} members</div>
+      <span class="chip ${g.type==='Public'?'pub':''}">${esc(g.type||"Private")}</span>
+    </div>`;
+  }).join("")||`<div class="group-empty">No groups yet. Create one to start collaborating.</div>`;
+  if(u.role==="admin"){
+    groupTitle.textContent="Admin Group Overview";
+    groupMeta.textContent="Admin view of all platform groups";
+    chatBox.innerHTML=groups.length?groups.map(g=>`<div class="msg"><div class="msg-top"><span>${esc(g.name)}</span><span>${esc(g.ownerEmail||"")}</span></div><div class="msg-text">${(g.content||[]).length} shared items · ${(g.members||[]).length} members</div></div>`).join(""):`<p class="file-meta">No groups created yet.</p>`;
+    groupContent.innerHTML=""; return;
+  }
+  if(!u.activeGroup && u.groups?.[0]) u.activeGroup=u.groups[0].id;
+  const g=(u.groups||[]).find(x=>x.id===u.activeGroup);
+  if(!g){ groupTitle.textContent="No Group"; groupMeta.textContent="Create a group first"; chatBox.innerHTML=""; groupContent.innerHTML=""; saveUsers(getUsers()); return }
+  /* FIX: Use textContent for groupTitle and groupMeta */
+  groupTitle.textContent=g.name||"Untitled Group";
+  groupMeta.textContent=`${g.type||"Private"} · ID: ${g.id} · ${(g.members||[]).length} members`;
+  const msgs=(u.messages||[]).filter(m=>m.groupId===g.id&&!m.deleted);
+  chatBox.innerHTML=msgs.map(m=>{
+    const safeMid = validId(m.id) ? m.id : "";
+    return `<div class="msg"><div class="msg-top"><span>${esc(m.user)}</span><span>${esc(m.time)}</span></div><div class="msg-text">${esc(m.text)}</div><button class="msg-del" onclick="deleteMsg('${safeMid}')">Delete</button></div>`;
+  }).join("")||`<p class="file-meta" style="padding:8px">No messages yet. Say hello!</p>`;
+  chatBox.scrollTop=chatBox.scrollHeight;
+  groupContent.innerHTML=(g.content||[]).map((c,i)=>`<div class="content-row"><div><b>${c.type==="note"?"📝":icon(c)} ${esc(c.title||c.name||"Shared Item")}</b><div class="file-meta">${esc(c.text||c.name||"Shared content")}</div></div><button class="btn btn-ghost btn-sm" onclick="openGroupContent(${Number(i)})">Open</button></div>`).join("")||`<p class="file-meta" style="margin-top:10px">No shared content yet.</p>`;
+  updateUser(u);
+}
+function selectGroup(gid){
+  if(!validId(gid)){ toast("Invalid group.", "error"); return }
+  const u=current(); if(!u||u.role==="admin") return; u.activeGroup=gid; updateUser(u); renderGroups()
+}
+function createGroup(){
+  const u=current();
+  if(!u||u.role==="admin"){ toast("Login as a user to create groups.", "error"); return }
+  const name=tPrompt("Group name?"); if(!name) return;
+  /* FIX: Sanitize group name length */
+  if(name.trim().length < 1 || name.length > 80){ toast("Group name must be 1–80 characters.", "error"); return }
+  const type=tConfirm("Private group? (Cancel = Public)")?"Private":"Public";
+  const g={id:uid(),name:name.trim(),type,owner:u.name,members:[u.name],requests:[],content:[]};
+  u.groups=u.groups||[]; u.groups.unshift(g); u.activeGroup=g.id;
+  log(u,"Created group: "+name); toast("Group '"+name+"' created!", "success"); renderAll();
+}
+function joinGroup(){ const code=tPrompt("Enter Group ID"); if(!code) return; toast("Demo: join request sent for group ID: "+code, "info") }
+function activeGroupText(){ const u=current(); const g=(u?.groups||[]).find(x=>x.id===u.activeGroup)||u?.groups?.[0]; return g?`CloudNote Group: ${g.name} | ID: ${g.id}`:"CloudNote Group Invite" }
+function handleRequests(){
+  const u=current();
+  if(!u||u.role==="admin"){ toast("Login as a user to manage requests.", "error"); return }
+  const g=(u.groups||[]).find(x=>x.id===u.activeGroup);
+  if(!g||!g.requests?.length){ toast("No pending join requests.", "info"); return }
+  const req=g.requests.shift();
+  if(tConfirm("Approve "+req+"?")) g.members.push(req);
+  log(u,"Handled group request"); renderAll();
+}
+function sendMsg(){
+  const u=current();
+  if(!u||u.role==="admin"){ toast("Login as a user to send messages.", "error"); return }
+  const inp=document.getElementById("msgInput"); const text=inp?.value.trim();
+  if(!text) return;
+  /* FIX: Cap message length to prevent storage abuse */
+  if(text.length > 2000){ toast("Message too long (max 2000 characters).", "error"); return }
+  const g=(u.groups||[]).find(x=>x.id===u.activeGroup)||u.groups?.[0];
+  if(!g){ toast("Create a group first.", "error"); return }
+  u.messages=u.messages||[];
+  u.messages.push({id:uid(),groupId:g.id,user:u.name,text,time:now(),deleted:false});
+  inp.value=""; log(u,"Sent group message"); renderAll();
+}
+function deleteMsg(msgId){
+  if(!validId(msgId)){ toast("Invalid message.", "error"); return }
+  const u=current(); const m=(u.messages||[]).find(x=>x.id===msgId); if(!m) return;
+  m.deleted=true; u.deleted=u.deleted||[]; u.deleted.unshift({...m,deletedBy:u.email,deletedAt:now()});
+  log(u,"Deleted group message"); toast("Message deleted.", "info"); renderAll();
+}
+function addGroupNote(){
+  const u=current();
+  if(!u||u.role==="admin"){ toast("Login as a user to add group notes.", "error"); return }
+  const g=(u.groups||[]).find(x=>x.id===u.activeGroup)||u.groups?.[0];
+  if(!g){ toast("Create a group first.", "error"); return }
+  const title=tPrompt("Group note title?"); if(!title) return;
+  const text=tPrompt("Note content?")||"Shared group note";
+  g.content=g.content||[]; g.content.unshift({type:"note",title,text});
+  log(u,"Added group note"); toast("Group note added!", "success"); renderAll();
+}
+function openGroupContent(i){
+  const idx = safeIdx(i);
+  if(idx < 0){ toast("Invalid item.", "error"); return }
+  const u=current(); const g=(u.groups||[]).find(x=>x.id===u.activeGroup)||u.groups?.[0]; previewItem(g?.content?.[idx])
+}
+
+/* ── Admin ── */
+function renderAdmin(){
+  const u=current(); if(!u||u.role!=="admin") return;
+  const users=getUsers();
+  adminUsers.innerHTML=users.map(user=>{
+    const safeUid = validId(user.id) ? user.id : "";
+    return `<div class="admin-user-card">
+      <b>${esc(user.name)}</b>
+      <div class="info">${esc(user.email)} · ${esc(user.role)} · Notes: ${(user.notes||[]).length} · Files: ${(user.files||[]).length} · Groups: ${(user.groups||[]).length}</div>
+      ${user.role!=="admin"?`<div class="admin-actions">
+        <button class="btn btn-ghost btn-sm" onclick="adminRename('${safeUid}')">Rename</button>
+        <button class="btn btn-ghost btn-sm" onclick="adminPassword('${safeUid}')">Reset Password</button>
+        <button class="btn btn-red btn-sm" onclick="adminDelete('${safeUid}')">Delete</button>
+      </div>`:`<div class="info" style="margin-top:6px;color:var(--blue)">Protected admin account</div>`}
+    </div>`;
+  }).join("");
+  const logs=users.flatMap(user=>(user.logs||[]).map(l=>({...l,owner:user.email}))).slice(0,50);
+  adminLogs.innerHTML=logs.map(l=>`<div class="log-row"><span class="dot"></span><div><b>${esc(l.action)}</b><div class="file-meta">${esc(l.owner)} · ${esc(l.time)}</div></div></div>`).join("")||`<p class="file-meta">No logs yet.</p>`;
+  const deleted=allDeleted();
+  adminDeleted.innerHTML=deleted.map(d=>`<div class="log-row"><span class="dot"></span><div><b>${esc(d.user||d.owner)}</b>: ${esc(d.text||"Deleted message")}<div class="file-meta">${esc(d.owner)} · ${esc(d.deletedAt||"")}</div></div></div>`).join("")||`<p class="file-meta">No deleted messages.</p>`;
+}
+function adminRename(targetUid){
+  if(!validId(targetUid)){ toast("Invalid user ID.", "error"); return }
+  const u=getUsers(), x=u.find(y=>y.id===targetUid); if(!x) return;
+  const name=tPrompt("New name",x.name); if(!name||!name.trim()) return;
+  x.name=name.trim(); x.logs.unshift({action:"Admin renamed user",time:now(),by:"Admin"}); saveUsers(u); toast("User renamed.", "success"); renderAll()
+}
+function adminPassword(targetUid){
+  if(!validId(targetUid)){ toast("Invalid user ID.", "error"); return }
+  const u=getUsers(), x=u.find(y=>y.id===targetUid); if(!x) return;
+  const p=tPrompt("New password for "+x.email); if(!p||!p.trim()) return;
+  if(p.length < 6){ toast("Password must be at least 6 characters.", "error"); return }
+  x.password=p; x.logs.unshift({action:"Admin reset password",time:now(),by:"Admin"}); saveUsers(u); toast("Password updated.", "success"); renderAll()
+}
+function adminDelete(targetUid){
+  if(!validId(targetUid)){ toast("Invalid user ID.", "error"); return }
+  let u=getUsers(), x=u.find(y=>y.id===targetUid); if(!x||x.role==="admin") return;
+  if(!tConfirm("Delete user "+x.email+"? This is permanent.")) return;
+  u=u.filter(y=>y.id!==targetUid); saveUsers(u); toast("User deleted.", "info"); renderAll()
+}
+
+/* ── Settings ── */
+function renderSettings(){
+  const u=current(); if(!u) return;
+  setName.value=u.name; setEmail.value=u.email;
+  renderThemePicker();
+  renderFontPicker();
+}
+function saveSettings(){
+  const u=current();
+  const newName = setName.value.trim();
+  const newEmail = setEmail.value.trim().toLowerCase();
+  if(!newName){ toast("Name cannot be empty.", "error"); return }
+  /* FIX: Validate email format before saving */
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)){ toast("Please enter a valid email address.", "error"); return }
+  u.name=newName;
+  if(u.role!=="admin") u.email=newEmail;
+  log(u,"Updated account settings"); toast("Settings saved!", "success"); renderAll()
+}
+function changePassword(){
+  const u=current(), p=setPassword.value.trim();
+  if(!p){ toast("Please enter a new password.", "error"); return }
+  /* FIX: Enforce minimum password length */
+  if(p.length < 6){ toast("Password must be at least 6 characters.", "error"); return }
+  u.password=p; setPassword.value=""; log(u,"Changed password"); toast("Password changed successfully!", "success")
+}
+function toggleTheme(){ document.body.classList.toggle("dark"); localStorage.setItem("cloudnote_theme", document.body.classList.contains("dark")?"dark":"light") }
+function resetDemo(){ if(tConfirm("Reset all demo data? This will clear all users, notes and files.")){ localStorage.removeItem(STORE); localStorage.removeItem(SESSION); location.reload() } }
+
+/* ── Colour Theme Picker ── */
+const THEMES = [
+  { id:"navy",    label:"Navy Blue",   color:"#0f1b2d", accent:"#1d6ef5" },
+  { id:"purple",  label:"Royal Purple",color:"#4c1d95", accent:"#7c3aed" },
+  { id:"emerald", label:"Emerald",     color:"#064e3b", accent:"#059669" },
+  { id:"rose",    label:"Rose Red",    color:"#881337", accent:"#e11d48" },
+  { id:"slate",   label:"Slate",       color:"#1e293b", accent:"#475569" },
+  { id:"amber",   label:"Amber",       color:"#78350f", accent:"#d97706" },
+  { id:"indigo",  label:"Indigo",      color:"#1e1b4b", accent:"#4f46e5" },
+  { id:"teal",    label:"Teal",        color:"#134e4a", accent:"#0d9488" },
+];
+
+/* FIX: Validate theme ID against known list before applying */
+function applyTheme(id){
+  if(!THEMES.find(t=>t.id===id)){ toast("Invalid theme.", "error"); return }
+  if(id === "navy"){
+    document.documentElement.removeAttribute("data-theme");
+  } else {
+    document.documentElement.setAttribute("data-theme", id);
+  }
+  localStorage.setItem("cloudnote_color_theme", id);
+  const t = THEMES.find(x=>x.id===id);
+  const nameEl = document.getElementById("activeThemeName");
+  if(nameEl && t) nameEl.textContent = "✅ Active: " + t.label + (id==="navy" ? " (Original)" : "");
+  renderThemePicker();
+  toast("Theme changed to " + (t?.label||id) + "!", "success");
+}
+
+function renderThemePicker(){
+  const picker = document.getElementById("themePicker"); if(!picker) return;
+  const active = localStorage.getItem("cloudnote_color_theme")||"navy";
+  picker.innerHTML = THEMES.map(t => `
+    <div style="text-align:center">
+      <div class="theme-swatch ${t.id===active?'active':''}"
+        style="background:linear-gradient(135deg,${t.color} 50%,${t.accent} 100%)"
+        onclick="applyTheme('${t.id}')" title="${esc(t.label)}">
+      </div>
+      <div style="font-size:.65rem;font-weight:700;color:var(--muted);margin-top:6px;white-space:nowrap">${esc(t.label)}</div>
+    </div>
+  `).join("");
+  const nameEl = document.getElementById("activeThemeName");
+  const cur_t = THEMES.find(x=>x.id===active);
+  if(nameEl && cur_t) nameEl.textContent = "Active: " + cur_t.label + (active==="navy"?" (Original)":"");
+}
+
+/* ── Font Picker System ── */
+const FONTS = [
+  { id:"dm",      label:"DM Sans",       stack:"'DM Sans',sans-serif",        preview:"DM Sans" },
+  { id:"syne",    label:"Syne",          stack:"'Syne',sans-serif",           preview:"Syne" },
+  { id:"grotesk", label:"Space Grotesk", stack:"'Space Grotesk',sans-serif",  preview:"Space Grotesk" },
+  { id:"outfit",  label:"Outfit",        stack:"'Outfit',sans-serif",         preview:"Outfit" },
+  { id:"georgia", label:"Georgia",       stack:"Georgia,serif",               preview:"Georgia" },
+  { id:"mono",    label:"Monospace",     stack:"'Courier New',Courier,monospace", preview:"Monospace" },
+];
+
+/* FIX: Validate font ID before applying to DOM */
+function applyFont(id){
+  const f = FONTS.find(x=>x.id===id);
+  if(!f){ toast("Invalid font.", "error"); return }
+  document.documentElement.style.setProperty('--font-body', f.stack);
+  localStorage.setItem("cloudnote_font", id);
+  renderFontPicker();
+  toast("Font changed to " + f.label + "!", "success");
+}
+
+function changeFont(){
+  const cur = localStorage.getItem("cloudnote_font") || "dm";
+  const idx = FONTS.findIndex(x=>x.id===cur);
+  const next = FONTS[(idx+1) % FONTS.length];
+  applyFont(next.id);
+}
+
+function renderFontPicker(){
+  const picker = document.getElementById("fontPicker"); if(!picker) return;
+  const active = localStorage.getItem("cloudnote_font") || "dm";
+  picker.innerHTML = FONTS.map(f=>`
+    <div onclick="applyFont('${f.id}')" title="${esc(f.label)}" style="
+      cursor:pointer;padding:12px 18px;border-radius:var(--r);
+      border:2px solid ${f.id===active?'var(--blue)':'var(--line)'};
+      background:${f.id===active?'var(--blue-light)':'var(--surface2)'};
+      font-family:${f.stack};font-size:.95rem;font-weight:600;
+      color:${f.id===active?'var(--blue)':'var(--text2)'};
+      transition:.18s;white-space:nowrap;
+    ">${esc(f.preview)}${f.id===active?' ✓':''}</div>
+  `).join("");
+  const nameEl = document.getElementById("activeFontName");
+  const cur_f = FONTS.find(x=>x.id===active);
+  if(nameEl && cur_f) nameEl.textContent = "✅ Active: " + cur_f.label + (active==="dm"?" (Default)":"");
+}
+
+/* ── Modal ── */
+function showModal(title, body){
+  const wrap=document.createElement("div"); wrap.className="modal-backdrop";
+  /* FIX: Only title is escaped here; body is pre-assembled HTML from internal functions only */
+  wrap.innerHTML=`<div class="modal"><div class="modal-head"><h2>${esc(title)}</h2><button class="close-btn" onclick="this.closest('.modal-backdrop').remove()">×</button></div><div class="modal-body">${body}</div></div>`;
+  document.body.appendChild(wrap);
+  /* FIX: Close modal on backdrop click for better UX */
+  wrap.addEventListener("click", e=>{ if(e.target===wrap) wrap.remove() });
+}
+
+/* ── QR Share ── */
+let _qrLibReady = false;
+function _loadQRLib(cb){
+  if(window.QRCode){ cb(); return; }
+  const s=document.createElement("script");
+  s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+  s.onload=()=>{ _qrLibReady=true; cb(); };
+  s.onerror=()=>{ _qrLibReady=false; cb(); };
+  document.head.appendChild(s);
+}
+
+function shareQR(text){
+  const u = current();
+  if(!text || text==="CloudNote Project Demo"){
+    text = u ? `CloudNote — ${u.name}'s Workspace` : "CloudNote — Cloud Notes App";
+  }
+  const baseURL = location.origin + location.pathname.replace(/\/[^/]*$/, "/") || location.href.split("?")[0].split("#")[0];
+  const shareURL = baseURL.endsWith("/") ? baseURL.slice(0,-1) : baseURL;
+  const shareText = `${text}\n\n🔗 Open CloudNote: ${shareURL}`;
+  const modalId = "qr_" + Date.now();
+  showModal("🔗 Share CloudNote", `
+    <div style="text-align:center;padding:8px 0">
+      <div style="background:linear-gradient(135deg,var(--navy),#1a2d45);border-radius:var(--r-lg);padding:18px 20px;text-align:left;margin-bottom:20px">
+        <div style="font-family:var(--font-head);font-size:1.2rem;font-weight:800;color:#fff;letter-spacing:-.04em">☁️ CloudNote</div>
+        <div style="font-size:.82rem;color:rgba(255,255,255,.65);margin-top:4px">${esc(text)}</div>
+      </div>
+      <div id="${modalId}_qr" style="
+        width:200px;height:200px;margin:0 auto 16px;
+        border-radius:var(--r-lg);border:1px solid var(--line);
+        background:#fff;display:flex;align-items:center;justify-content:center;
+        overflow:hidden;
+      ">
+        <div style="color:var(--muted);font-size:.8rem">Generating QR…</div>
+      </div>
+      <div style="position:relative;margin-bottom:10px">
+        <input id="${modalId}_url"
+          value="${esc(shareURL)}" readonly
+          style="width:100%;border:1px solid var(--line);border-radius:var(--r);
+                 padding:11px 44px 11px 13px;font-size:.82rem;
+                 background:var(--surface2);color:var(--text);outline:none;
+                 font-family:'Courier New',monospace;">
+        <button onclick="copyShareURL('${modalId}_url')" title="Copy URL"
+          style="position:absolute;right:8px;top:50%;transform:translateY(-50%);
+                 background:none;border:0;cursor:pointer;font-size:1.1rem;padding:4px">
+          📋
+        </button>
+      </div>
+      <textarea id="${modalId}_txt" readonly rows="3"
+        style="width:100%;border:1px solid var(--line);border-radius:var(--r);
+               padding:10px 13px;font-size:.82rem;resize:none;
+               background:var(--surface2);color:var(--text);outline:none;margin-bottom:12px"
+      >${esc(shareText)}</textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button class="btn btn-primary" onclick="copyShareURL('${modalId}_url')">📋 Copy Link</button>
+        <button class="btn btn-ghost" onclick="copyShareText('${modalId}_txt')">📝 Copy with Text</button>
+        <button class="btn btn-blue" id="${modalId}_native" onclick="nativeShare('${modalId}','${esc(text).replace(/'/g,"\\'")}','${esc(shareURL).replace(/'/g,"\\'")}')">📤 Share…</button>
+        <button class="btn btn-ghost" onclick="downloadQR('${modalId}_qr')">⬇️ Save QR</button>
+      </div>
+      <p style="font-size:.72rem;color:var(--muted);margin-top:14px;line-height:1.5">
+        Note: CloudNote uses browser storage — recipients open the app fresh.<br>
+        Share your login credentials separately to give access.
+      </p>
+    </div>
+  `);
+  setTimeout(()=>{ const nb = document.getElementById(modalId+"_native"); if(nb && !navigator.share) nb.style.display="none"; }, 100);
+  _loadQRLib(()=>{
+    const container = document.getElementById(modalId+"_qr");
+    if(!container) return;
+    if(window.QRCode){
+      container.innerHTML = "";
+      try{
+        new QRCode(container, {
+          text: shareURL,
+          width: 200, height: 200,
+          colorDark:"#0f1b2d", colorLight:"#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch(e){
+        container.innerHTML = `<div style="padding:20px;color:var(--muted);font-size:.8rem">QR unavailable.<br>Use the link above.</div>`;
+      }
+    } else {
+      container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&ecc=M&data=${encodeURIComponent(shareURL)}" style="width:200px;height:200px" onerror="this.parentElement.innerHTML='<div style=padding:20px;color:var(--muted);font-size:.8rem>Scan failed.<br>Copy the link below.</div>'">`;
+    }
+  });
+}
+
+function copyShareURL(inputId){
+  const el = document.getElementById(inputId); if(!el) return;
+  const val = el.value;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(val).then(()=>toast("Link copied to clipboard! ✅","success")).catch(()=>_fallbackCopy(el));
+  } else { _fallbackCopy(el); }
+}
+function copyShareText(textareaId){
+  const el = document.getElementById(textareaId); if(!el) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(el.value).then(()=>toast("Message copied to clipboard! ✅","success")).catch(()=>_fallbackCopy(el));
+  } else { _fallbackCopy(el); }
+}
+function _fallbackCopy(el){
+  el.select(); el.setSelectionRange(0,99999);
+  try{ document.execCommand("copy"); toast("Copied! ✅","success") }
+  catch(e){ toast("Please copy the text manually.","error") }
+}
+function nativeShare(modalId, text, url){
+  if(!navigator.share){ toast("Native sharing not supported on this browser.","error"); return; }
+  navigator.share({ title:"CloudNote", text:"Check out my CloudNote workspace — "+text, url }).then(()=>toast("Shared! ✅","success")).catch(()=>{});
+}
+function downloadQR(containerId){
+  const c = document.getElementById(containerId); if(!c) return;
+  const canvas = c.querySelector("canvas");
+  if(!canvas){ toast("QR image not ready yet, try again in a moment.","error"); return; }
+  const a = document.createElement("a");
+  a.download = "cloudnote-qr.png";
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+  toast("QR code saved! ✅","success");
+}
+
+/* ── Render All ── */
+function renderAll(){
+  try{ renderIdentity() }catch(e){}
+  try{ renderStats() }catch(e){}
+  try{ renderNotes() }catch(e){}
+  try{ renderFiles() }catch(e){}
+  try{ renderGroups() }catch(e){}
+  try{ renderAdmin() }catch(e){}
+  try{ renderSettings() }catch(e){}
+}
+
+/* ── Init ── */
+getUsers();
+if(localStorage.getItem("cloudnote_theme")==="dark") document.body.classList.add("dark");
+
+// Load saved colour theme
+(function(){
+  const saved = localStorage.getItem("cloudnote_color_theme") || "navy";
+  /* FIX: Validate against known themes before applying */
+  const valid = ["navy","purple","emerald","rose","slate","amber","indigo","teal"];
+  const safe = valid.includes(saved) ? saved : "navy";
+  if(safe && safe !== "navy") document.documentElement.setAttribute("data-theme", safe);
+  else document.documentElement.removeAttribute("data-theme");
+})();
+
+// Load saved font
+(function(){
+  const savedFont = localStorage.getItem("cloudnote_font");
+  /* FIX: Validate against known fonts before applying */
+  const fMap = {"syne":"'Syne',sans-serif","grotesk":"'Space Grotesk',sans-serif","outfit":"'Outfit',sans-serif","georgia":"Georgia,serif","mono":"'Courier New',Courier,monospace"};
+  if(savedFont && fMap[savedFont]) document.documentElement.style.setProperty('--font-body', fMap[savedFont]);
+})();
+
+// FIX: Always require login on every page load.
+// Previously a leftover session in localStorage caused the app to skip
+// the login screen and jump straight to the dashboard — fixed by always
+// clearing the session on load so users must authenticate each visit.
+clearSession();
+</script>
+
+</body>
+</html>
